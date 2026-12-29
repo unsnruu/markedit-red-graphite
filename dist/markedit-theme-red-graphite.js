@@ -570,6 +570,15 @@ const previewCSS = `.markdown-body { box-sizing:border-box; min-width:0 !importa
 .markdown-body ::selection { background:#f4d3d5; }
 @media(max-width:540px) { .markdown-body { padding:24px !important; } }
 
+/* The 800px reading column is for the full-window preview (overlay).
+   Side-by-side makes the preview pane a grid track: capping it leaves blank
+   gutters beside the pane and pins the scrollbar inside it. Let the pane
+   fill its track there. */
+body > .markdown-body:not(.overlay) {
+  max-width:none;
+  margin-inline:0;
+}
+
 /* Match the editor's line rhythm without changing the table shadow-root styles. */
 body > .markdown-body {
   padding:28px 24px !important;
