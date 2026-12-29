@@ -68,6 +68,31 @@ try {
  }),{left:'2px',color:'rgb(224, 110, 115)',top:'0px',right:'0px',bottom:'0px',radius:'0px'}, 'Preview quotes have only a straight rose left border');
  assert.equal(await page.locator('body > .markdown-body .markdown-alert').evaluate(el=>getComputedStyle(el).borderRadius),'10px');
  await page.screenshot({path:'assets/previews/preview.png',fullPage:true,caret:'hide'});
+ // Side-by-side makes .markdown-body a grid pane: it must fill its track and keep the scrollbar at the
+ // window edge. The 800px reading column applies only to the full-window preview (overlay).
+ await page.setViewportSize({width:1800,height:1120});
+ await mode('Preview (Side-by-Side)');
+ await page.waitForFunction(()=>document.body.classList.contains('markdown-container') && document.querySelector('body > .markdown-body:not(.overlay)'));
+ const sideBySide = await page.evaluate(()=>{
+   const pane = document.querySelector('body > .markdown-body');
+   const rect = pane.getBoundingClientRect();
+   const style = getComputedStyle(pane);
+   return {maxWidth:style.maxWidth,marginLeft:style.marginLeft,marginRight:style.marginRight,width:rect.width,right:rect.right,viewport:window.innerWidth};
+ });
+ assert.equal(sideBySide.maxWidth,'none','Side-by-side pane is not capped by the reading width');
+ assert.equal(sideBySide.marginLeft,'0px');
+ assert.equal(sideBySide.marginRight,'0px');
+ assert.ok(sideBySide.width>800 && Math.abs(sideBySide.right-sideBySide.viewport)<=1,`Side-by-side preview fills its track: ${JSON.stringify(sideBySide)}`);
+ await page.screenshot({path:'test/.generated/split-view.png',caret:'hide'});
+ await mode('Preview (Overlay)');
+ await page.waitForFunction(()=>document.querySelector('body > .markdown-body.overlay h1') && !document.body.classList.contains('markdown-container'));
+ const overlay = await page.evaluate(()=>{
+   const pane = document.querySelector('body > .markdown-body');
+   const rect = pane.getBoundingClientRect();
+   return {maxWidth:getComputedStyle(pane).maxWidth,left:rect.left,width:rect.width,viewport:window.innerWidth};
+ });
+ assert.equal(overlay.maxWidth,'800px','Full-window preview keeps the 800px reading column');
+ assert.ok(Math.abs(overlay.width-800)<=1 && Math.abs(overlay.left-(overlay.viewport-overlay.width)/2)<=1,`Overlay reading column stays centered: ${JSON.stringify(overlay)}`);
  await page.setViewportSize({width:420,height:900});
  assert.equal(await page.locator('body > .markdown-body').evaluate(el=>el.scrollWidth<=el.clientWidth),true);
  await page.screenshot({path:'test/.generated/preview-narrow.png',fullPage:true,caret:'hide'});
